@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Create Account — AI Investor</title>
+<link rel="icon" type="image/svg+xml" href="images/favicon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="auth-shell">
+  <div class="auth-card">
+    <div class="brand">
+      <img src="images/logo.svg" alt="AI Investor" style="width:36px;height:36px;border-radius:8px;">
+      <div class="brand-name">AI Investor</div>
+    </div>
+    <h2>Create your account</h2>
+    <p style="margin-bottom:24px;">Strong security, real data, honest explanations.</p>
+
+    <div class="error-msg" id="errorBox"></div>
+
+    <form id="signupForm">
+      <div class="field">
+        <label for="name">Full name</label>
+        <input type="text" id="name" required autocomplete="name">
+      </div>
+      <div class="field">
+        <label for="email">Email</label>
+        <input type="email" id="email" required autocomplete="email">
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input type="password" id="password" required autocomplete="new-password">
+        <div class="strength-meter"><div></div><div></div><div></div><div></div><div></div></div>
+        <div class="strength-hint" id="strengthHint">Use 10+ characters with upper, lower, number & symbol.</div>
+      </div>
+      <div class="field">
+        <label for="confirmPassword">Confirm password</label>
+        <input type="password" id="confirmPassword" required autocomplete="new-password">
+      </div>
+      <button type="submit" class="btn-primary" id="submitBtn">Create Account</button>
+    </form>
+
+    <div class="form-foot">
+      Already have an account? <a href="login.html">Sign in</a>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+  const form = document.getElementById("signupForm");
+  const errorBox = document.getElementById("errorBox");
+  const submitBtn = document.getElementById("submitBtn");
+  const strengthMeter = document.querySelector(".strength-meter");
+  const strengthHint = document.getElementById("strengthHint");
+  const passwordInput = document.getElementById("password");
+
+  if (Auth.getToken()) window.location.href = "dashboard.html";
+
+  passwordInput.addEventListener("input", () => {
+    renderStrengthMeter(strengthMeter, strengthHint, passwordInput.value);
+  });
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Creating account...";
+
+    const name = document.getElementById("name").value.trim();
+    const email = document.getElementById("email").value.trim();
+    const password = passwordInput.value;
+    const confirm_password = document.getElementById("confirmPassword").value;
+
+    const result = await apiCall("/api/signup", {
+      method: "POST",
+      body: { name, email, password, confirm_password },
+    });
+
+    if (result && result.success) {
+      Auth.setToken(result.token);
+      Auth.setUser(result.user);
+      window.location.href = "questionnaire_part1.html";
+    } else {
+      showMessage(errorBox, (result && result.error) || "Could not create account.");
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Create Account";
+    }
+  });
+</script>
+</body>
+</html>

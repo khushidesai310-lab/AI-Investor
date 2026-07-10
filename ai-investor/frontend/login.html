@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sign In — AI Investor</title>
+<link rel="icon" type="image/svg+xml" href="images/favicon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="auth-shell">
+  <div class="auth-card">
+    <div class="brand">
+      <img src="images/logo.svg" alt="AI Investor" style="width:36px;height:36px;border-radius:8px;">
+      <div class="brand-name">AI Investor</div>
+    </div>
+    <h2>Welcome back</h2>
+    <p style="margin-bottom:24px;">Sign in to continue building your investment plan.</p>
+
+    <div class="error-msg" id="errorBox"></div>
+
+    <form id="loginForm">
+      <div class="field">
+        <label for="email">Email</label>
+        <input type="email" id="email" required autocomplete="email">
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input type="password" id="password" required autocomplete="current-password">
+      </div>
+      <button type="submit" class="btn-primary" id="submitBtn">Sign In</button>
+    </form>
+
+    <div class="form-foot">
+      Don't have an account? <a href="signup.html">Create one</a>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+  const form = document.getElementById("loginForm");
+  const errorBox = document.getElementById("errorBox");
+  const submitBtn = document.getElementById("submitBtn");
+
+  // If already logged in, skip straight to dashboard
+  if (Auth.getToken()) window.location.href = "dashboard.html";
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Signing in...";
+
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+
+    const result = await apiCall("/api/login", { method: "POST", body: { email, password } });
+
+    if (result && result.success) {
+      Auth.setToken(result.token);
+      Auth.setUser(result.user);
+      window.location.href = "dashboard.html";
+    } else {
+      showMessage(errorBox, (result && result.error) || "Could not sign in.");
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Sign In";
+    }
+  });
+</script>
+</body>
+</html>

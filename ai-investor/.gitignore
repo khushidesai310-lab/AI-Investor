@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+venv/
+.env
+
+# Data files — contain user emails and hashed passwords, never commit these
+backend/users.json
+backend/sessions.json
+backend/profiles.json
+backend/portfolios.json
+
+# OS
+.DS_Store
+Thumbs.db
+
+# VS Code
+.vscode/

@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard — AI Investor</title>
+<link rel="icon" type="image/svg+xml" href="images/favicon.svg">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---- AI Analysis Sections ---- */
+.ai-section { margin-bottom: 24px; }
+.ai-section h4 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--gold); margin-bottom: 10px; }
+.ai-text { font-size: 0.92rem; color: var(--paper-dim); line-height: 1.7; }
+.action-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.action-list li { display: flex; gap: 12px; align-items: flex-start; font-size: 0.9rem; color: var(--paper-dim); }
+.action-num { min-width: 26px; height: 26px; background: var(--gold); color: var(--ink-900); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.78rem; flex-shrink: 0; }
+.tip-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.tip-list li { padding: 10px 14px; background: rgba(111,207,151,0.07); border-left: 3px solid var(--mint); border-radius: 0 6px 6px 0; font-size: 0.88rem; color: var(--paper-dim); }
+.warning-box { padding: 14px 16px; background: rgba(235,107,94,0.08); border-left: 3px solid var(--coral); border-radius: 0 6px 6px 0; font-size: 0.88rem; color: var(--paper-dim); }
+
+/* ---- Language switcher ---- */
+.lang-switcher { display: flex; gap: 4px; }
+.lang-btn { background: var(--ink-700); border: 1px solid var(--line); color: var(--paper-dim); padding: 5px 10px; border-radius: 14px; font-size: 0.75rem; cursor: pointer; }
+.lang-btn.active { background: var(--gold); color: var(--ink-900); border-color: var(--gold); }
+
+/* ---- Floating chat widget ---- */
+.chat-fab { position: fixed; bottom: 28px; right: 28px; z-index: 100; width: 56px; height: 56px; border-radius: 50%; background: linear-gradient(135deg, var(--gold), var(--gold-bright)); color: var(--ink-900); border: none; font-size: 1.4rem; cursor: pointer; box-shadow: 0 6px 20px rgba(212,168,87,0.4); transition: transform 0.2s; display: flex; align-items: center; justify-content: center; }
+.chat-fab:hover { transform: scale(1.08); }
+.chat-window { position: fixed; bottom: 96px; right: 28px; z-index: 100; width: 360px; max-height: 520px; background: var(--ink-800); border: 1px solid var(--line); border-radius: 16px; display: flex; flex-direction: column; box-shadow: 0 20px 50px rgba(0,0,0,0.5); animation: rise 0.25s ease; }
+.chat-window.hidden { display: none; }
+.chat-header { padding: 16px 18px; border-bottom: 1px solid var(--line); font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+.chat-close { background: none; border: none; color: var(--paper-dim); font-size: 1.2rem; cursor: pointer; padding: 0; }
+.chat-messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; max-height: 340px; }
+.chat-bubble { max-width: 85%; padding: 10px 14px; border-radius: 14px; font-size: 0.88rem; line-height: 1.6; }
+.chat-bubble.user { background: var(--gold); color: var(--ink-900); align-self: flex-end; border-bottom-right-radius: 4px; }
+.chat-bubble.ai { background: var(--ink-700); color: var(--paper); align-self: flex-start; border-bottom-left-radius: 4px; }
+.chat-bubble.thinking { color: var(--paper-dim); font-style: italic; }
+.chat-input-row { display: flex; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--line); }
+.chat-input-row input { flex: 1; background: var(--ink-700); border: 1px solid var(--line); color: var(--paper); padding: 10px 12px; border-radius: 8px; font-size: 0.88rem; }
+.chat-input-row input:focus { outline: none; border-color: var(--gold); }
+.chat-send { background: var(--gold); color: var(--ink-900); border: none; padding: 10px 14px; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.88rem; }
+
+@media (max-width: 400px) { .chat-window { width: calc(100vw - 32px); right: 16px; } }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <img src="images/logo.svg" alt="AI Investor" style="width:36px;height:36px;border-radius:8px;">
+    <div class="brand-name" data-i18n="appName">AI Investor</div>
+  </div>
+  <div class="topbar-right">
+    <span class="pill" id="userPill">...</span>
+    <button class="btn-ghost" id="editProfileBtn" style="padding:8px 14px;font-size:0.82rem;" data-i18n="editAnswers">Edit Answers</button>
+    <button class="btn-ghost" id="logoutBtn" style="padding:8px 14px;font-size:0.82rem;" data-i18n="logOut">Log Out</button>
+  </div>
+</div>
+
+<div class="dash-wrap">
+
+  <div id="loadingState" class="empty-state">
+    <div class="spinner"></div>
+    <p data-i18n="loadingPlan">Researching live market conditions and building your plan...</p>
+  </div>
+
+  <div id="emptyState" class="empty-state" style="display:none;">
+    <h2 data-i18n="noPlanYet">No plan yet</h2>
+    <p id="emptyStateMsg" data-i18n="noPlanDesc">Complete the financial interview so the AI can build your personalised plan.</p>
+    <a href="questionnaire_part1.html" class="btn btn-primary" style="display:inline-block;text-decoration:none;padding:13px 24px;margin-top:16px;" data-i18n="startInterview">Start Interview</a>
+  </div>
+
+  <div id="reportContent" style="display:none;">
+
+    <!-- KPI cards -->
+    <div class="dash-grid">
+      <div class="card">
+        <div class="card-label" data-i18n="riskProfile">Risk Profile</div>
+        <div class="card-value" id="riskCategoryValue">—</div>
+        <p id="riskScoreText" style="margin-top:6px;font-size:0.85rem;"></p>
+      </div>
+      <div class="card">
+        <div class="card-label" data-i18n="confidence">Recommendation Confidence</div>
+        <div class="card-value" id="confidenceValue">—</div>
+        <div class="confidence-stars" id="confidenceStars"></div>
+      </div>
+      <div class="card">
+        <div class="card-label" data-i18n="marketTrend">Market Trend (3mo)</div>
+        <div class="card-value" id="marketTrendValue">—</div>
+        <p id="marketIndexText" style="margin-top:6px;font-size:0.85rem;"></p>
+      </div>
+    </div>
+
+    <!-- AI Summary -->
+    <div class="card" style="margin-bottom:28px;" id="aiSummaryCard">
+      <div class="card-label" data-i18n="aiSummary">AI Summary</div>
+      <div class="ai-text" id="aiSummaryText"></div>
+      <div style="margin-top:16px;" id="aiWarningBlock">
+        <div class="card-label" data-i18n="warning">Important Note</div>
+        <div class="warning-box" id="aiWarningText"></div>
+      </div>
+    </div>
+
+    <!-- Allocation -->
+    <div class="card" style="margin-bottom:28px;">
+      <div class="card-label" data-i18n="suggestedAllocation">Suggested Allocation</div>
+      <div class="allocation-bar" id="allocationBar"></div>
+      <div class="legend" id="allocationLegend"></div>
+      <button class="why-toggle" id="allocWhyToggle" data-i18n="whyThisMix">Why this mix?</button>
+      <div class="why-panel" id="allocWhyPanel"></div>
+    </div>
+
+    <!-- Action Plan -->
+    <div class="card" style="margin-bottom:28px;" id="actionPlanCard">
+      <div class="card-label" data-i18n="actionPlan">Your Action Plan</div>
+      <ul class="action-list" id="actionPlanList"></ul>
+    </div>
+
+    <!-- Beginner Tips -->
+    <div class="card" style="margin-bottom:28px;" id="tipsCard">
+      <div class="card-label" data-i18n="beginnerTips">Beginner Tips</div>
+      <ul class="tip-list" id="tipsList"></ul>
+    </div>
+
+    <!-- Gold -->
+    <div class="card" style="margin-bottom:28px;">
+      <div class="card-label" data-i18n="gold">Gold</div>
+      <div id="goldContent"></div>
+    </div>
+
+    <!-- Mutual Funds -->
+    <div class="card" style="margin-bottom:28px;" id="mfCard">
+      <div class="card-label"><span data-i18n="mutualFunds">Mutual Funds</span> — <span data-i18n="liveMFNote">Live NAV via AMFI</span></div>
+      <div id="mfContent"></div>
+    </div>
+
+    <!-- FD Reference -->
+    <div class="card" style="margin-bottom:28px;" id="fdCard">
+      <div class="card-label" data-i18n="fdRates">Fixed Deposits — Reference Rates</div>
+      <div id="fdContent"></div>
+    </div>
+
+    <!-- Stocks -->
+    <div class="card" style="margin-bottom:28px;">
+      <div class="card-label" data-i18n="stockCandidates">Stock Candidates (Live Data)</div>
+      <p class="ai-text" style="margin-bottom:18px;" data-i18n="stockNote">Ranked using current fundamentals fetched right now.</p>
+      <div class="stock-list" id="stockList"></div>
+    </div>
+
+    <div style="margin-top:32px;text-align:center;">
+      <button class="btn-primary" id="refreshBtn" style="width:auto;padding:13px 28px;" data-i18n="refreshData">Refresh With Latest Data</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- Floating chat widget -->
+<button class="chat-fab" id="chatFab" title="Ask AI">💬</button>
+<div class="chat-window hidden" id="chatWindow">
+  <div class="chat-header">
+    <span data-i18n="chatTitle">Ask your AI Advisor</span>
+    <button class="chat-close" id="chatClose">✕</button>
+  </div>
+  <div class="chat-messages" id="chatMessages"></div>
+  <div class="chat-input-row">
+    <input type="text" id="chatInput" data-i18n="chatPlaceholder" placeholder="Ask anything...">
+    <button class="chat-send" id="chatSend" data-i18n="chatSend">Send</button>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+requireAuthOrRedirect();
+
+const user = Auth.getUser();
+document.getElementById("userPill").textContent = user ? user.name : "";
+
+const ASSET_COLORS = {
+  "Stocks": "#d4a857", "Stocks (shares in companies)": "#d4a857",
+  "Mutual Funds": "#6fcf97", "Mutual Funds (pooled investments managed by experts)": "#6fcf97",
+  "Fixed Deposits / Bonds": "#7c93c9", "Fixed Deposits / Bonds (safe, fixed returns)": "#7c93c9",
+  "Gold": "#e8c178", "Gold (physical gold or gold funds)": "#e8c178",
+};
+
+
+// ---- Logout / edit ----
+document.getElementById("logoutBtn").addEventListener("click", async () => {
+  await apiCall("/api/logout", { method: "POST", auth: true });
+  Auth.clear();
+  window.location.href = "login.html";
+});
+document.getElementById("editProfileBtn").addEventListener("click", () => { window.location.href = "questionnaire_part1.html"; });
+
+// ---- Render report ----
+function renderReport(report) {
+  document.getElementById("loadingState").style.display = "none";
+  document.getElementById("emptyState").style.display = "none";
+  document.getElementById("reportContent").style.display = "block";
+
+  document.getElementById("riskCategoryValue").textContent = report.risk_category;
+  document.getElementById("riskScoreText").textContent = `${"Risk score"}: ${report.risk_score} / 100`;
+  document.getElementById("confidenceValue").textContent = `${report.confidence.percentage}%`;
+  document.getElementById("confidenceStars").textContent = "★".repeat(report.confidence.stars) + "☆".repeat(5 - report.confidence.stars);
+
+  const macro = report.macro_context || {};
+  document.getElementById("marketTrendValue").textContent = macro.market_trend_3mo || "—";
+  if (macro.index_snapshot && !macro.index_snapshot.error) {
+    document.getElementById("marketIndexText").textContent =
+      `${macro.index_snapshot.index}: ${macro.index_snapshot.current_level} (${macro.index_snapshot["3mo_return_pct"]}% over 3mo)`;
+  } else {
+    document.getElementById("marketIndexText").textContent = "Live index data unavailable right now.";
+  }
+
+  // AI analysis sections
+  const ai = report.ai_analysis || {};
+  if (ai.error) {
+    document.getElementById("aiSummaryText").textContent = `AI analysis unavailable: ${ai.error}`;
+  } else {
+    document.getElementById("aiSummaryText").textContent = ai.summary || "";
+    document.getElementById("aiWarningText").textContent = ai.warning || "";
+
+    const actionList = document.getElementById("actionPlanList");
+    actionList.innerHTML = "";
+    (ai.action_plan || []).forEach((step, i) => {
+      const li = document.createElement("li");
+      li.innerHTML = `<span class="action-num">${i+1}</span><span>${step}</span>`;
+      actionList.appendChild(li);
+    });
+
+    const tipsList = document.getElementById("tipsList");
+    tipsList.innerHTML = "";
+    (ai.beginner_tips || []).forEach(tip => {
+      const li = document.createElement("li");
+      li.textContent = tip;
+      tipsList.appendChild(li);
+    });
+  }
+
+  // Allocation bar
+  const bar = document.getElementById("allocationBar");
+  const legend = document.getElementById("allocationLegend");
+  bar.innerHTML = ""; legend.innerHTML = "";
+  Object.entries(report.allocation || {}).forEach(([asset, pct]) => {
+    if (pct <= 0) return;
+    const color = ASSET_COLORS[asset] || "#888";
+    const seg = document.createElement("div");
+    seg.style.cssText = `width:${pct}%;background:${color};`;
+    seg.textContent = pct > 8 ? pct + "%" : "";
+    bar.appendChild(seg);
+    const item = document.createElement("span");
+    item.innerHTML = `<i style="background:${color}"></i> ${asset} (${pct}%)`;
+    legend.appendChild(item);
+  });
+  const allocReason = (ai.allocation_reasoning || "") + " " + (ai.risk_explanation || "");
+  document.getElementById("allocWhyPanel").textContent = allocReason;
+
+  // Gold
+  const goldEl = document.getElementById("goldContent");
+  if (report.gold && !report.gold.error) {
+    const goldCurrency = report.gold.currency || "USD";
+    const goldSymbol = goldCurrency === "INR" ? "₹" : "$";
+    const goldUnit = goldCurrency === "INR" ? "per gram" : "per troy oz";
+    goldEl.innerHTML = `<div class="card-value">${goldSymbol}${report.gold.current_price} <span style="font-size:1rem;color:var(--text-dim)">${goldUnit}</span></div>
+      <p class="ai-text" style="margin-top:6px;">${report.gold["1mo_return_pct"]}% over the past month. ${ai.gold_explanation || ""}</p>`;
+  } else {
+    const goldErr = (report.gold && report.gold.error) ? report.gold.error : "Live gold data unavailable right now.";
+    goldEl.innerHTML = `<p class="ai-text">${goldErr}</p>`;
+  }
+
+  // Mutual funds
+  const mfCard = document.getElementById("mfCard");
+  if (report.mutual_fund_candidates && report.mutual_fund_candidates.length > 0) {
+    mfCard.style.display = "block";
+    document.getElementById("mfContent").innerHTML = `
+      <p class="ai-text" style="margin-bottom:14px;">${ai.mutual_fund_explanation || ""}</p>
+      ${report.mutual_fund_candidates.map(mf => `
+        <div class="stock-row" style="cursor:default;">
+          <div class="stock-row-head">
+            <div><div class="stock-name">${mf.scheme_name}</div><div class="stock-ticker">${mf.fund_house}</div></div>
+            <div style="text-align:right;"><div class="stock-price">₹${mf.nav}</div><div class="stock-ticker">${"NAV as of"} ${mf.nav_date}</div></div>
+          </div>
+        </div>`).join("")}`;
+  } else { mfCard.style.display = "none"; }
+
+  // FD reference
+  const fdCard = document.getElementById("fdCard");
+  if (report.fd_reference && report.fd_reference.rates && report.fd_reference.rates.length) {
+    fdCard.style.display = "block";
+    document.getElementById("fdContent").innerHTML = `
+      <p class="ai-text" style="margin-bottom:14px;">${ai.fd_explanation || ""}</p>
+      <p style="font-size:0.8rem;color:var(--paper-dim);margin-bottom:12px;">${"As of"} ${report.fd_reference.as_of} — ${"Verify with bank before investing."}</p>
+      ${report.fd_reference.rates.map(r => `
+        <div class="stock-row" style="cursor:default;">
+          <div class="stock-row-head">
+            <div class="stock-name">${r.bank}</div>
+            <div class="stock-ticker">${r.tenure}</div>
+            <div class="stock-price" style="color:var(--mint);">${r.rate_pct}%</div>
+          </div>
+        </div>`).join("")}`;
+  } else { fdCard.style.display = "none"; }
+
+  // Stocks
+  const stockList = document.getElementById("stockList");
+  stockList.innerHTML = "";
+  if (!report.stock_candidates || !report.stock_candidates.length) {
+    stockList.innerHTML = `<p class="ai-text" data-i18n="noStocks">${"No stock data available right now. Please click Refresh to try again."}</p>`;
+  } else {
+    report.stock_candidates.forEach(s => {
+      const isPos = (s["1y_return_pct"] || 0) >= 0;
+      const aiStockExp = (ai.stock_explanations && ai.stock_explanations[s.ticker]) || "";
+      const row = document.createElement("div");
+      row.className = "stock-row";
+      row.innerHTML = `
+        <div class="stock-row-head">
+          <div><div class="stock-name">${s.name}</div><div class="stock-ticker">${s.ticker}${s.sector ? " · " + s.sector : ""}</div></div>
+          <div style="text-align:right;">
+            <div class="stock-price">${s.currency === "INR" ? "₹" : "$"}${s.current_price ?? "—"}</div>
+            <div class="stock-return ${isPos?"pos":"neg"}">${s["1y_return_pct"] ?? "—"}% (1y)</div>
+          </div>
+        </div>
+        <button class="why-toggle">${"Why this stock?"}</button>
+        <div class="why-panel">${aiStockExp || "Explanation loading..."}</div>`;
+      const toggle = row.querySelector(".why-toggle");
+      const panel = row.querySelector(".why-panel");
+      toggle.addEventListener("click", () => panel.classList.toggle("show"));
+      stockList.appendChild(row);
+    });
+  }
+
+  document.getElementById("allocWhyToggle").addEventListener("click", () => {
+    document.getElementById("allocWhyPanel").classList.toggle("show");
+  });
+
+  }
+
+// ---- Load dashboard ----
+async function loadDashboard(forceRefresh=false) {
+  document.getElementById("loadingState").style.display = "block";
+  document.getElementById("emptyState").style.display = "none";
+  document.getElementById("reportContent").style.display = "none";
+  let result;
+  const lang = "en";
+  if (!forceRefresh) {
+    result = await apiCall("/api/recommendation/latest", { auth: true });
+  }
+  if (forceRefresh || !result || !result.success) {
+    result = await apiCall(`/api/recommendation?lang=${lang}`, { auth: true });
+  }
+  document.getElementById("loadingState").style.display = "none";
+  if (!result || !result.success) {
+    const msg = (result && result.error) ? result.error : "";
+    const msgEl = document.getElementById("emptyStateMsg");
+    if (msgEl && msg) msgEl.textContent = msg;
+    document.getElementById("emptyState").style.display = "block";
+  } else {
+    renderReport(result.report);
+  }
+}
+document.getElementById("refreshBtn")?.addEventListener("click", () => loadDashboard(true));
+loadDashboard(false);
+
+// ---- Chat widget ----
+let chatHistory = [];
+let chatOpen = false;
+
+document.getElementById("chatFab").addEventListener("click", () => {
+  chatOpen = !chatOpen;
+  document.getElementById("chatWindow").classList.toggle("hidden", !chatOpen);
+  if (chatOpen && chatHistory.length === 0) {
+    addChatBubble("ai", "Hi! I'm your AI financial advisor. I've read your profile and investment plan. Ask me anything — from 'what is a mutual fund?' to 'should I pay off debt or invest first?'");
+  }
+  if (chatOpen) setTimeout(() => document.getElementById("chatInput").focus(), 100);
+});
+
+document.getElementById("chatClose").addEventListener("click", () => {
+  chatOpen = false;
+  document.getElementById("chatWindow").classList.add("hidden");
+});
+
+function addChatBubble(role, text) {
+  const div = document.createElement("div");
+  div.className = `chat-bubble ${role}`;
+  div.textContent = text;
+  const msgs = document.getElementById("chatMessages");
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  return div;
+}
+
+async function sendChat() {
+  const input = document.getElementById("chatInput");
+  const msg = input.value.trim();
+  if (!msg) return;
+  input.value = "";
+  addChatBubble("user", msg);
+  chatHistory.push({ role: "user", content: msg });
+  const thinking = addChatBubble("ai", "Thinking...");
+  thinking.classList.add("thinking");
+  document.getElementById("chatSend").disabled = true;
+
+  const result = await apiCall("/api/chat", {
+    method: "POST", auth: true,
+    body: { message: msg, history: chatHistory, language: "en" },
+  });
+
+  thinking.remove();
+  document.getElementById("chatSend").disabled = false;
+  if (result && result.success) {
+    addChatBubble("ai", result.reply);
+    chatHistory.push({ role: "assistant", content: result.reply });
+  } else {
+    addChatBubble("ai", "Sorry, I couldn't get a response right now. Please try again.");
+  }
+}
+
+document.getElementById("chatSend").addEventListener("click", sendChat);
+document.getElementById("chatInput").addEventListener("keydown", e => { if (e.key === "Enter") sendChat(); });
+</script>
+</body>
+</html>
