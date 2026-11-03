@@ -54,8 +54,8 @@ This prototype is a proof of concept for that idea.
 
 **1. Clone the repository**
 ```
-git clone https://github.com/yourusername/ai-investor.git
-cd ai-investor
+git clone https://github.com/khushidesai310-lab/AI-Investor.git
+cd AI-Investor/ai-investor
 ```
 
 **2. Create a virtual environment**
